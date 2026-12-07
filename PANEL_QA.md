@@ -1,6 +1,6 @@
 # Pac that Det(A): panel questions and answers
 
-Likely questions from a panel, with answers based on how the app is built. Section 5 lists the weak points a panelist may probe. Section 6 maps each step of the algorithm to its function in `main.py`.
+Likely questions from a panel, with answers based on how the app is built. Section 5 lists the weak points a panelist may probe, section 6 adds more questions on design, edge cases and deployment, and section 7 maps each step of the algorithm to its function in `main.py`.
 
 ## 1. The method
 
@@ -17,7 +17,7 @@ For a 3 x 3 matrix, row 1 can pick column 1, 2 or 3, row 2 can pick any column r
 
 For every complete choice it multiplies the picked entries, counts the inversions to get the sign (even is plus, odd is minus), and adds the signed product to the running total. The determinant is the sum of all those signed products.
 
-The one shortcut is skipping zeros. If an entry picked for some row is 0, the product is 0 whatever the later rows pick, so the program stops that branch immediately and never visits the permutations under it. A sparse matrix therefore needs far fewer than n! multiplications, while a matrix with no zeros needs all of them. The last two rows are completed directly, since only two columns remain. The code is `build_calculation` and its inner `walk` function in `main.py`.
+The one shortcut is skipping zeros. If an entry picked for some row is 0, the product is 0 whatever the later rows pick, so the program stops that branch immediately and never visits the permutations under it. A sparse matrix therefore needs far fewer than n! multiplications, while a matrix with no zeros needs all of them. The last two rows are completed directly, since only two columns remain. The code is `walk_terms` and its inner `walk` function in `main.py`, called by `build_calculation`.
 
 **How is the sign of each term determined?**
 By the parity of the inversion count, meaning the number of row pairs where the earlier row picked a later column. Even gives plus, odd gives minus. The search counts the unused columns to the left of each pick as it goes, and the sum of those counts is the inversion count.
@@ -72,23 +72,7 @@ The page resubmits the matrix and continues, because results are kept only in me
 **What would you improve next?**
 Support for larger matrices using a faster method alongside Leibniz, shared storage to allow several workers, accounts or per-user limits, cross-browser testing, and an accessibility audit.
 
-## 6. Where each step lives in main.py
-
-Line numbers are from the current file and will shift if the code changes.
-
-| Step | Function (line) |
-|---|---|
-| Choosing permutations, skipping zeros | `build_calculation` (336), nested `walk` (406), nested `emit` (371); the last two rows are finished directly in `walk` at the `row == n - 2` branch |
-| Sign and product | `walk` carries `prod` and `parity`; `count_inversions` (293); `term_scaled` (486) |
-| Exact arithmetic | `parse_entry` (102) with `INT_RE`, `DEC_RE`, `FRAC_RE` (76 to 78); row scaling at the start of `build_calculation`; `rat` (146) |
-| Rank to permutation | `unrank_permutation` (252), `advance_permutation` (265), `permutation_window` (282) |
-| Nonzero filter | `nonzero_ranks` (494), `nonzero_position` (524), `window` (533), `prefix_scaled` (545) |
-| Sorting and sign filter | `collect_terms` (576), `build_rank_view` (635), `checkpoint_sums` (622), `get_rank_view` (671), `ViewSeq` (685), `make_view` (744), `RankView` (559) |
-| Cross-check | `gaussian_determinant` (298), compared with the permutation sum in `calculate` (928) |
-| Endpoints | `calculate` (928), `steps` (1033) |
-| Safeguards | `CalculationStore` (756), `RateLimiter` (847), `guard` middleware (910), `Job` (327) and `Cancelled` (321) for progress and cancel |
-
-## 7. More questions
+## 6. More questions
 
 ### Complexity and correctness
 
@@ -165,3 +149,19 @@ Run one Uvicorn worker, either directly or in the Docker image, behind a reverse
 
 **What would break first if the app became popular?**
 Memory and CPU. Each large calculation and each sorted index takes seconds and hundreds of MB, and the in-memory store works only in one process. Scaling up would need shared storage and a queue for large jobs, or a faster algorithm for large matrices alongside the Leibniz view.
+
+## 7. Where each step lives in main.py
+
+Line numbers are from the current file and will shift if the code changes.
+
+| Step | Function (line) |
+|---|---|
+| Choosing permutations, skipping zeros | `walk_terms` (336), nested `walk` (348), called with the `emit` callback of `build_calculation` (391, `emit` 422); the last two rows are finished directly in `walk` at the `row == n - 2` branch |
+| Sign and product | `walk` carries `prod` and `parity`; `count_inversions` (293); `term_scaled` (486) |
+| Exact arithmetic | `parse_entry` (102) with `INT_RE`, `DEC_RE`, `FRAC_RE` (76 to 78); row scaling at the start of `build_calculation`; `rat` (146) |
+| Rank to permutation | `unrank_permutation` (252), `advance_permutation` (265), `permutation_window` (282) |
+| Nonzero filter | `nonzero_ranks` (494), `nonzero_position` (524), `window` (533), `prefix_scaled` (545) |
+| Sorting and sign filter | `collect_terms` (584, reuses `walk_terms`), `build_rank_view` (612), `checkpoint_sums` (599), `get_rank_view` (648), `ViewSeq` (662), `make_view` (721), `RankView` (567) |
+| Cross-check | `gaussian_determinant` (298), compared with the permutation sum in `calculate` (928) |
+| Endpoints | `calculate` (928), `steps` (1033) |
+| Safeguards | `CalculationStore` (756), `RateLimiter` (847), `guard` middleware (910), `Job` (327) and `Cancelled` (321) for progress and cancel |
