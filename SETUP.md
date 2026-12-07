@@ -62,7 +62,7 @@ Go to http://localhost:8000 in your browser. A 6 x 6 example is already calculat
 
 Quick check that everything works:
 
-1. Change a cell and press Calculate determinant (or Ctrl or Cmd + Enter). The result banner updates.
+1. Change a cell and press Calculate determinant (or Ctrl or Cmd + Enter). The result card updates.
 2. In the Permutation steps card, try Show and Order, then hover a row to see the matrix popup.
 3. Press Open the solution page to see the working in four steps.
 
